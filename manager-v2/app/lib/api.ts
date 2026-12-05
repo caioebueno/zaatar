@@ -636,6 +636,29 @@ export function listDrivers(token: string, businessId?: string | null): Promise<
   return authGet<ApiDriver[]>("/drivers", token, businessId).then((r) => (Array.isArray(r) ? r : []));
 }
 
+export type DriverBody = {
+  name: string;
+  /** Full number with country code; the API keeps digits only and rejects a phone already in use (409). */
+  phone: string;
+  /** Integer >= 0. Omit on create to append after the last driver. */
+  priorityLevel?: number;
+};
+
+/** POST /drivers — create a driver. */
+export function createDriver(token: string, body: DriverBody, businessId?: string | null): Promise<ApiDriver> {
+  return authJson<ApiDriver>("POST", "/drivers", token, businessId, body);
+}
+
+/** PATCH /drivers/:driverId — partial update. */
+export function updateDriver(token: string, driverId: string, body: Partial<DriverBody>, businessId?: string | null): Promise<ApiDriver> {
+  return authJson<ApiDriver>("PATCH", `/drivers/${encodeURIComponent(driverId)}`, token, businessId, body);
+}
+
+/** DELETE /drivers/:driverId — removes the driver; their past dispatches are kept but unassigned. */
+export function deleteDriver(token: string, driverId: string, businessId?: string | null): Promise<{ ok: true }> {
+  return authJson<{ ok: true }>("DELETE", `/drivers/${encodeURIComponent(driverId)}`, token, businessId);
+}
+
 export type CreatePreparationStepBody = {
   name: string;
   /** Integer >= 0 (defaults to 0). When set, the API syncs it across all steps in the station. */
