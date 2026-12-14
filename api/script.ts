@@ -199,13 +199,13 @@ async function runSquareProcessSyncTasks({ args }: ScriptContext) {
   const squareTokenResolver = new SquareConnectionAccessTokenResolver(
     squareConnectionRepository,
   );
-  const publishSquareMenusUseCase = new PublishSquareMenusUseCase(
-    new HttpSquareCatalogGateway(),
-  );
+  const squareCatalogGateway = new HttpSquareCatalogGateway();
+  const publishSquareMenusUseCase = new PublishSquareMenusUseCase(squareCatalogGateway);
   const useCase = new ProcessSquareCatalogSyncTasksUseCase(
     repository,
     squareTokenResolver,
     publishSquareMenusUseCase,
+    squareCatalogGateway,
   );
 
   console.log("Processing Square catalog sync tasks...");

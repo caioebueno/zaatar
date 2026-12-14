@@ -37,6 +37,8 @@ export type PublishSquareMenusOutput = {
   idMappingsCount?: number;
   menus: PublishSquareMenuResult[];
   success: boolean;
+  /** Foody product IDs included in this publish (empty on failure). */
+  syncedProductIds: string[];
 };
 
 export class PublishSquareMenusUseCase {
@@ -57,6 +59,7 @@ export class PublishSquareMenusUseCase {
       return {
         success: true,
         dryRun: true,
+        syncedProductIds: collectSyncedProductIds(built.trackedEntities),
         environment,
         counts: built.counts,
         menus: built.menus.map((menu) => ({
@@ -72,6 +75,7 @@ export class PublishSquareMenusUseCase {
       return {
         success: true,
         dryRun: false,
+        syncedProductIds: collectSyncedProductIds(built.trackedEntities),
         environment,
         counts: built.counts,
         idMappingsCount: 0,
@@ -116,6 +120,7 @@ export class PublishSquareMenusUseCase {
       return {
         success: true,
         dryRun: false,
+        syncedProductIds: collectSyncedProductIds(built.trackedEntities),
         environment,
         counts: built.counts,
         idMappingsCount: result.idMappings.length,
@@ -132,6 +137,7 @@ export class PublishSquareMenusUseCase {
       return {
         success: false,
         dryRun: false,
+        syncedProductIds: [],
         environment,
         counts: built.counts,
         menus: built.menus.map((menu) => ({
@@ -144,6 +150,16 @@ export class PublishSquareMenusUseCase {
       };
     }
   }
+}
+
+function collectSyncedProductIds(trackedEntities: SquareTrackedEntity[]): string[] {
+  return Array.from(
+    new Set(
+      trackedEntities.flatMap((entity) =>
+        entity.entityType === "PRODUCT_ITEM" ? [entity.productId] : [],
+      ),
+    ),
+  );
 }
 
 async function retrySquareBatchUpsertOnVersionMismatch<T>(

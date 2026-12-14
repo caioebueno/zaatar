@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import type { HttpResponse } from "../../../../../shared/http/types.js";
 import { NextResponse } from "../shared/http.js";
 import type { NextRequestLike } from "../shared/http.js";
-import { enqueueSquareMenuSyncTasks } from "../shared/squareCatalogSync.js";
+import { enqueueSquareMenuSyncTasks, transferLiveSquareMenuRoot } from "../shared/squareCatalogSync.js";
 
 type PostBody = {
   id?: unknown;
@@ -83,21 +83,30 @@ export async function POST(request: NextRequestLike) {
     }
 
     const created = await prisma.$transaction(async (tx) => {
-      if (isDefault) {
-        await tx.menu.updateMany({
-          data: {
-            isDefault: false,
-          },
-        });
-      }
-
-      return tx.menu.create({
+      const createdMenu = await tx.menu.create({
         data: {
           id,
           name,
           active,
-          isDefault,
+          isDefault: false,
         },
+      });
+
+      if (!isDefault) {
+        return createdMenu;
+      }
+
+      // Hand the live Square menu over before moving the flag (see helper).
+      await transferLiveSquareMenuRoot(tx, createdMenu.id);
+      await tx.menu.updateMany({
+        data: {
+          isDefault: false,
+        },
+      });
+
+      return tx.menu.update({
+        where: { id: createdMenu.id },
+        data: { isDefault: true },
       });
     });
 

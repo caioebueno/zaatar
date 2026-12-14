@@ -19,13 +19,13 @@ export function triggerSquareCatalogSyncTaskProcessing(limit = 5): void {
   const squareTokenResolver = new SquareConnectionAccessTokenResolver(
     squareConnectionRepository,
   );
-  const publishSquareMenusUseCase = new PublishSquareMenusUseCase(
-    new HttpSquareCatalogGateway(),
-  );
+  const squareCatalogGateway = new HttpSquareCatalogGateway();
+  const publishSquareMenusUseCase = new PublishSquareMenusUseCase(squareCatalogGateway);
   const useCase = new ProcessSquareCatalogSyncTasksUseCase(
     repository,
     squareTokenResolver,
     publishSquareMenusUseCase,
+    squareCatalogGateway,
   );
 
   activeRun = runUntilQueueDrains(useCase, limit)
