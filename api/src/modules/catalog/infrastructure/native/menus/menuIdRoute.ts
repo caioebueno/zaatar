@@ -2,7 +2,7 @@ import prisma from "../../../../../prisma.js";
 import type { HttpResponse } from "../../../../../shared/http/types.js";
 import { NextResponse } from "../shared/http.js";
 import type { NextRequestLike } from "../shared/http.js";
-import { enqueueSquareMenuSyncTasks } from "../shared/squareCatalogSync.js";
+import { enqueueSquareMenuSyncTasks, transferLiveSquareMenuRoot } from "../shared/squareCatalogSync.js";
 
 type RouteContext = {
   params: Promise<{
@@ -92,6 +92,8 @@ export async function PATCH(request: NextRequestLike, context: RouteContext) {
 
     const updated = await prisma.$transaction(async (tx) => {
       if (isDefault) {
+        // Hand the live Square menu over before moving the flag (see helper).
+        await transferLiveSquareMenuRoot(tx, normalizedMenuId);
         await tx.menu.updateMany({
           data: {
             isDefault: false,

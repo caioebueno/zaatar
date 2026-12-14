@@ -1,7 +1,11 @@
-import prisma from "../../../../prisma.js";
 import type { SquareCatalogSyncTaskRepository } from "../ports/SquareCatalogSyncTaskRepository.js";
 import { PublishSquareMenusUseCase } from "./PublishSquareMenusUseCase.js";
 import { SquareConnectionAccessTokenResolver } from "../../infrastructure/http/SquareConnectionAccessTokenResolver.js";
+import type { SquareCatalogGateway } from "../ports/SquareCatalogGateway.js";
+import {
+  cleanupStaleSquareLiveMenuObjects,
+  loadLiveMenuId,
+} from "../services/cleanupStaleSquareLiveMenuObjects.js";
 
 type ProcessSquareCatalogSyncTasksInput = {
   limit?: number;
@@ -18,6 +22,7 @@ export class ProcessSquareCatalogSyncTasksUseCase {
     private readonly repository: SquareCatalogSyncTaskRepository,
     private readonly squareTokenResolver: SquareConnectionAccessTokenResolver,
     private readonly publishSquareMenusUseCase: PublishSquareMenusUseCase,
+    private readonly squareCatalogGateway: SquareCatalogGateway,
   ) {}
 
   async execute(
@@ -31,7 +36,13 @@ export class ProcessSquareCatalogSyncTasksUseCase {
 
     for (const task of tasks) {
       try {
-        const relatedMenuIds = await loadTaskMenuIds(task);
+        // Square mirrors only the live menu, published into one stable Square
+        // menu. Every task republishes it: a product edit may have taken the
+        // product OFF the live menu, which the cleanup below then hides.
+        const liveMenuId = await loadLiveMenuId();
+        const relatedMenuIds = liveMenuId
+          ? (await loadTaskMenuIds(task, liveMenuId)).filter((menuId) => menuId === liveMenuId)
+          : [];
         if (relatedMenuIds.length === 0) {
           await this.repository.markTaskCompleted({
             taskId: task.id,
@@ -66,9 +77,16 @@ export class ProcessSquareCatalogSyncTasksUseCase {
           continue;
         }
 
+        const cleanup = await cleanupStaleSquareLiveMenuObjects({
+          accessToken,
+          liveMenuId: relatedMenuIds[0],
+          squareCatalogGateway: this.squareCatalogGateway,
+          syncedProductIds: result.syncedProductIds,
+        });
+
         await this.repository.markTaskCompleted({
           taskId: task.id,
-          responsePayload: result,
+          responsePayload: { ...result, cleanup },
         });
         processed += 1;
       } catch (error) {
@@ -106,55 +124,20 @@ export class ProcessSquareCatalogSyncTasksUseCase {
   }
 }
 
-async function loadTaskMenuIds(task: {
-  menuId: string | null;
-  productId: string | null;
-}): Promise<string[]> {
+async function loadTaskMenuIds(
+  task: {
+    menuId: string | null;
+    productId: string | null;
+  },
+  liveMenuId: string,
+): Promise<string[]> {
   if (task.menuId?.trim()) {
     return [task.menuId.trim()];
   }
 
-  if (!task.productId?.trim()) {
-    return [];
-  }
-
-  return loadRelatedMenuIdsForProduct(task.productId.trim());
-}
-
-async function loadRelatedMenuIdsForProduct(productId: string): Promise<string[]> {
-  const rows = await prisma.$queryRaw<Array<{ menuId: string | null }>>`
-    SELECT DISTINCT source."menuId" AS "menuId"
-    FROM (
-      SELECT category."menuId"
-      FROM "Product" product
-      INNER JOIN "Category" category ON category."id" = product."categoryId"
-      WHERE product."id" = ${productId}
-
-      UNION
-
-      SELECT category."menuId"
-      FROM "ProductCategory" product_category
-      INNER JOIN "Category" category ON category."id" = product_category."categoryId"
-      WHERE product_category."productId" = ${productId}
-
-      UNION
-
-      SELECT menu_category."menuId"
-      FROM "ProductCategory" product_category
-      INNER JOIN "MenuCategory" menu_category
-        ON menu_category."categoryId" = product_category."categoryId"
-      WHERE product_category."productId" = ${productId}
-    ) source
-    WHERE source."menuId" IS NOT NULL
-  `;
-
-  return Array.from(
-    new Set(
-      rows
-        .map((row) => row.menuId?.trim() ?? "")
-        .filter((menuId) => menuId.length > 0),
-    ),
-  );
+  // A product task was only queued because the product is (or just was) on
+  // the live menu, so the live menu is what needs republishing.
+  return task.productId?.trim() ? [liveMenuId] : [];
 }
 
 function extractPublishErrorMessage(result: {

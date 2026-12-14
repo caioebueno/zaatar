@@ -11,6 +11,7 @@ import type {
   SquareOrdersGateway,
 } from "../../application/ports/SquareOrdersGateway.js";
 import type { PublishSquareMenusOutput } from "../../application/use-cases/PublishSquareMenusUseCase.js";
+import { loadLiveMenuId } from "../../application/services/cleanupStaleSquareLiveMenuObjects.js";
 import type { PublishSquareMenusUseCase } from "../../application/use-cases/PublishSquareMenusUseCase.js";
 import { resolveSquareConnectionEnvironment } from "../../infrastructure/prisma/PrismaSquareConnectionRepository.js";
 
@@ -445,8 +446,12 @@ export class SquareOAuthController implements HttpController {
       userId: input.userId,
     });
 
+    // Publish only the live menu: it becomes the one Square menu that
+    // DoorDash / Uber Eats are pointed at in Square Channels.
+    const liveMenuId = await loadLiveMenuId();
     const menuSync = await this.publishSquareMenusUseCase.execute({
       accessToken,
+      menuIds: liveMenuId ? [liveMenuId] : undefined,
     });
 
     return {

@@ -130,6 +130,67 @@ export async function enqueueSquareModifierGroupSync(input: {
   });
 }
 
+/**
+ * Keeps ONE stable Square menu for "the live Foody menu".
+ *
+ * DoorDash and Uber Eats publish the Square menu a merchant picked in Square
+ * Channels, along with the menu hours set on it there. If each Foody menu had
+ * its own Square menu, switching the live menu would leave the channels on
+ * the old one. So when the live (`isDefault`) menu changes, the Square root
+ * moves with it: the new live menu takes over the old live menu's
+ * `squareMenuId`, and the old menu takes whatever root the new one had (that
+ * leftover root is deleted by the next live sync, see
+ * `cleanupStaleSquareLiveMenuObjects`).
+ *
+ * Call inside the same transaction that moves `isDefault`, BEFORE the flag is
+ * cleared on the previous live menu. `nextLiveMenuId` must already exist.
+ */
+export async function transferLiveSquareMenuRoot(
+  tx: Prisma.TransactionClient,
+  nextLiveMenuId: string,
+): Promise<void> {
+  const previous = await tx.menu.findFirst({
+    where: { isDefault: true },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, squareMenuId: true, squareMenuVersion: true },
+  });
+
+  if (!previous || previous.id === nextLiveMenuId || !previous.squareMenuId) {
+    return;
+  }
+
+  const next = await tx.menu.findUnique({
+    where: { id: nextLiveMenuId },
+    select: { squareMenuId: true, squareMenuVersion: true },
+  });
+
+  if (!next) {
+    return;
+  }
+
+  // squareMenuId is unique: free it before handing it over.
+  await tx.menu.update({
+    where: { id: previous.id },
+    data: { squareMenuId: null, squareMenuVersion: null },
+  });
+  await tx.menu.update({
+    where: { id: nextLiveMenuId },
+    data: {
+      squareMenuId: previous.squareMenuId,
+      squareMenuVersion: previous.squareMenuVersion,
+    },
+  });
+  if (next.squareMenuId) {
+    await tx.menu.update({
+      where: { id: previous.id },
+      data: {
+        squareMenuId: next.squareMenuId,
+        squareMenuVersion: next.squareMenuVersion,
+      },
+    });
+  }
+}
+
 /** True when the product sits in any section of the active menu. */
 export async function isProductOnActiveMenu(productId: string): Promise<boolean> {
   const activeMenuId = await loadActiveMenuId();
@@ -138,7 +199,7 @@ export async function isProductOnActiveMenu(productId: string): Promise<boolean>
 }
 
 /** The storefront's menu. Menus are global, so there is at most one. */
-async function loadActiveMenuId(): Promise<string | null> {
+export async function loadActiveMenuId(): Promise<string | null> {
   const menu = await prisma.menu.findFirst({
     where: { isDefault: true },
     orderBy: { createdAt: "asc" },
