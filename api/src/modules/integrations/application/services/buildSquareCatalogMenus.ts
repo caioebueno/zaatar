@@ -548,6 +548,14 @@ export async function buildSquareCatalogMenus(
     return left.requestObjectId.localeCompare(right.requestObjectId);
   });
 
+  // Square keeps (category, ordinal) unique across ALL items/sections, including
+  // ones not in this publish: an item that left a section, or one whose update
+  // comes later in the batch, can still hold slot 0, 1, ... and Square rejects
+  // the whole batch ("duplicate int value 0 ... for attribute category_id").
+  // Each publish therefore numbers from a fresh, time-based base: order within
+  // the publish is kept, and it never collides with ordinals written earlier.
+  const ordinalBase = Math.floor(Date.now() / 1000) * 10_000;
+
   const categoryOrdinalByKey = new Map<string, number>();
 
   for (const category of sortedCategories) {
@@ -567,7 +575,7 @@ export async function buildSquareCatalogMenus(
         category_type: "MENU_CATEGORY",
         parent_category: {
           id: category.menuRootRequestObjectId,
-          ordinal,
+          ordinal: ordinalBase + ordinal,
         },
       },
     });
@@ -703,14 +711,14 @@ export async function buildSquareCatalogMenus(
 
       return {
         id: category.requestObjectId,
-        ordinal: Math.min(...matchingOrdinals),
+        ordinal: ordinalBase + Math.min(...matchingOrdinals),
       };
     });
     const reportingCategory = categoryRefs[0]
       ? {
           id: categoryRefs[0].regularCategoryRequestObjectId,
           ordinal: itemCategories.find((entry) => entry.id === categoryRefs[0].requestObjectId)
-            ?.ordinal ?? 0,
+            ?.ordinal ?? ordinalBase,
         }
       : null;
 
