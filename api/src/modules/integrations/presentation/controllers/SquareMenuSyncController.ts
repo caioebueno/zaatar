@@ -81,20 +81,33 @@ export class SquareMenuSyncController implements HttpController {
         squareRootMenu,
       });
 
-      const cleanup =
-        liveMenuId && result.success && !dryRun
-          ? await cleanupStaleSquareLiveMenuObjects({
-              accessToken,
-              liveMenuId,
-              usesFixedRoot: Boolean(squareRootMenu),
-              squareCatalogGateway: this.squareCatalogGateway,
-              syncedProductIds: result.syncedProductIds,
-            })
-          : null;
+      // The live menu is already saved in Square at this point. If hiding
+      // off-menu items or deleting old menus fails, report Square's message
+      // instead of a bare 500 so the cause is visible in the app.
+      let cleanup: Awaited<ReturnType<typeof cleanupStaleSquareLiveMenuObjects>> | null = null;
+      let cleanupError: string | null = null;
+      if (liveMenuId && result.success && !dryRun) {
+        try {
+          cleanup = await cleanupStaleSquareLiveMenuObjects({
+            accessToken,
+            liveMenuId,
+            usesFixedRoot: Boolean(squareRootMenu),
+            squareCatalogGateway: this.squareCatalogGateway,
+            syncedProductIds: result.syncedProductIds,
+          });
+        } catch (error) {
+          cleanupError = error instanceof Error ? error.message : String(error);
+          console.error("[square-menu-sync] cleanup failed", { businessId, error });
+        }
+      }
 
       return {
-        statusCode: result.success ? 200 : 207,
-        body: { ...result, cleanup },
+        statusCode: result.success && !cleanupError ? 200 : 207,
+        body: {
+          ...result,
+          cleanup,
+          ...(cleanupError ? { error: `SQUARE_CLEANUP_FAILED: ${cleanupError}` } : {}),
+        },
       };
     } catch (error) {
       if (error instanceof Error && error.message === "SQUARE_NOT_CONNECTED") {
@@ -111,7 +124,13 @@ export class SquareMenuSyncController implements HttpController {
         };
       }
 
-      throw error;
+      console.error("[square-menu-sync] publish failed", { businessId, error });
+      return {
+        statusCode: 500,
+        body: {
+          error: error instanceof Error && error.message ? error.message : "SQUARE_SYNC_FAILED",
+        },
+      };
     }
   }
 }

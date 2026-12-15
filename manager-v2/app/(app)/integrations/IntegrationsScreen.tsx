@@ -131,10 +131,23 @@ export function IntegrationsScreen() {
     setSyncing(true);
     setError("");
     try {
-      await syncSquareMenus(token, businessId);
-      setLastSync("just now");
-    } catch {
-      setError("Sync failed. Try again.");
+      const result = (await syncSquareMenus(token, businessId)) as {
+        success?: boolean;
+        error?: string;
+        menus?: Array<{ error?: string }>;
+      } | null;
+      // The API answers 207 when Square rejected part of the sync: show
+      // Square's own message instead of reporting success.
+      const failure =
+        result?.error ?? result?.menus?.find((menu) => menu.error)?.error ?? null;
+      if (failure || result?.success === false) {
+        setError(`Sync failed: ${failure ?? "Square rejected the sync"}`);
+      } else {
+        setLastSync("just now");
+      }
+    } catch (err) {
+      const reason = err instanceof ApiError ? err.reason ?? err.message : "";
+      setError(reason ? `Sync failed: ${reason}` : "Sync failed. Try again.");
     } finally {
       setSyncing(false);
     }
