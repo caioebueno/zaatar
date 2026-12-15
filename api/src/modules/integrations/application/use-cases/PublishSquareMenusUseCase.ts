@@ -290,14 +290,24 @@ async function syncSquareProductImages(input: {
         continue;
       }
 
-      await input.squareCatalogGateway.createCatalogImageFromUrl({
-        accessToken: input.accessToken,
-        objectId,
-        imageUrl,
-        imageName: image.name || product.productName,
-        caption: product.productName,
-        isPrimary: index === 0,
-      });
+      // A broken photo link must not fail the whole sync: the catalog is
+      // already saved in Square at this point, and failing here would skip
+      // the live-menu cleanup and report every item as not synced.
+      try {
+        await input.squareCatalogGateway.createCatalogImageFromUrl({
+          accessToken: input.accessToken,
+          objectId,
+          imageUrl,
+          imageName: image.name || product.productName,
+          caption: product.productName,
+          isPrimary: index === 0,
+        });
+      } catch (error) {
+        console.warn(
+          `[square-image-sync] skipped image for product ${product.productId} (${product.productName}) at ${imageUrl}:`,
+          error instanceof Error ? error.message : error,
+        );
+      }
     }
   }
 }
