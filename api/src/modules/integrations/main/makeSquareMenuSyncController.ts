@@ -15,5 +15,6 @@ export function makeSquareMenuSyncController() {
   return new SquareMenuSyncController(
     publishSquareMenusUseCase,
     squareTokenResolver,
+    squareCatalogGateway,
   );
 }

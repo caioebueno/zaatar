@@ -5,6 +5,11 @@ import type {
 } from "../../../../shared/http/types.js";
 import type { SquareConnectionAccessTokenResolver } from "../../infrastructure/http/SquareConnectionAccessTokenResolver.js";
 import type { PublishSquareMenusUseCase } from "../../application/use-cases/PublishSquareMenusUseCase.js";
+import type { SquareCatalogGateway } from "../../application/ports/SquareCatalogGateway.js";
+import {
+  cleanupStaleSquareLiveMenuObjects,
+  loadLiveMenuId,
+} from "../../application/services/cleanupStaleSquareLiveMenuObjects.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -14,6 +19,7 @@ export class SquareMenuSyncController implements HttpController {
   constructor(
     private readonly publishSquareMenusUseCase: PublishSquareMenusUseCase,
     private readonly squareTokenResolver: SquareConnectionAccessTokenResolver,
+    private readonly squareCatalogGateway: SquareCatalogGateway,
   ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
@@ -52,7 +58,15 @@ export class SquareMenuSyncController implements HttpController {
     const activeOnly = request.body.activeOnly === true;
     const dryRun = request.body.dryRun === true;
     const includeHiddenProducts = request.body.includeHiddenProducts === true;
-    const menuIds = parseMenuIds(request.body.menuIds);
+    const requestedMenuIds = parseMenuIds(request.body.menuIds);
+
+    // Without explicit menuIds this is the "Sync to Square" button: publish the
+    // live menu into the one stable Square menu and clean up the rest, exactly
+    // like the background sync. (Publishing every menu here used to re-create
+    // a Square menu per Foody menu, undoing the live-menu cleanup.)
+    const liveMenuId =
+      requestedMenuIds && requestedMenuIds.length > 0 ? null : await loadLiveMenuId();
+    const menuIds = liveMenuId ? [liveMenuId] : requestedMenuIds;
 
     try {
       const accessToken = await this.squareTokenResolver.resolveForBusiness(businessId);
@@ -64,9 +78,19 @@ export class SquareMenuSyncController implements HttpController {
         menuIds,
       });
 
+      const cleanup =
+        liveMenuId && result.success && !dryRun
+          ? await cleanupStaleSquareLiveMenuObjects({
+              accessToken,
+              liveMenuId,
+              squareCatalogGateway: this.squareCatalogGateway,
+              syncedProductIds: result.syncedProductIds,
+            })
+          : null;
+
       return {
         statusCode: result.success ? 200 : 207,
-        body: result,
+        body: { ...result, cleanup },
       };
     } catch (error) {
       if (error instanceof Error && error.message === "SQUARE_NOT_CONNECTED") {
