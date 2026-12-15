@@ -62,7 +62,7 @@ export class ProcessSquareCatalogSyncTasksUseCase {
         const accessToken = await this.squareTokenResolver.resolveForBusiness(
           task.businessId,
         );
-        const squareRootMenu = await loadSquareRootMenu();
+        const squareRootMenu = await loadSquareRootMenu(task.businessId);
         const result = await this.publishSquareMenusUseCase.execute({
           accessToken,
           menuIds: relatedMenuIds,
@@ -83,7 +83,7 @@ export class ProcessSquareCatalogSyncTasksUseCase {
         const cleanup = await cleanupStaleSquareLiveMenuObjects({
           accessToken,
           liveMenuId: relatedMenuIds[0],
-          squareRootMenuId: squareRootMenu?.id ?? null,
+          usesFixedRoot: Boolean(squareRootMenu),
           squareCatalogGateway: this.squareCatalogGateway,
           syncedProductIds: result.syncedProductIds,
         });

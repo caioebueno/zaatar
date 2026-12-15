@@ -38430,6 +38430,8 @@ export namespace Prisma {
     chatwootAgentId: string | null
     addressId: string | null
     businessId: string | null
+    squareMenuId: string | null
+    squareMenuVersion: string | null
   }
 
   export type BranchMaxAggregateOutputType = {
@@ -38442,6 +38444,8 @@ export namespace Prisma {
     chatwootAgentId: string | null
     addressId: string | null
     businessId: string | null
+    squareMenuId: string | null
+    squareMenuVersion: string | null
   }
 
   export type BranchCountAggregateOutputType = {
@@ -38455,6 +38459,8 @@ export namespace Prisma {
     chatwootAgentId: number
     addressId: number
     businessId: number
+    squareMenuId: number
+    squareMenuVersion: number
     _all: number
   }
 
@@ -38469,6 +38475,8 @@ export namespace Prisma {
     chatwootAgentId?: true
     addressId?: true
     businessId?: true
+    squareMenuId?: true
+    squareMenuVersion?: true
   }
 
   export type BranchMaxAggregateInputType = {
@@ -38481,6 +38489,8 @@ export namespace Prisma {
     chatwootAgentId?: true
     addressId?: true
     businessId?: true
+    squareMenuId?: true
+    squareMenuVersion?: true
   }
 
   export type BranchCountAggregateInputType = {
@@ -38494,6 +38504,8 @@ export namespace Prisma {
     chatwootAgentId?: true
     addressId?: true
     businessId?: true
+    squareMenuId?: true
+    squareMenuVersion?: true
     _all?: true
   }
 
@@ -38580,6 +38592,8 @@ export namespace Prisma {
     chatwootAgentId: string | null
     addressId: string | null
     businessId: string | null
+    squareMenuId: string | null
+    squareMenuVersion: string | null
     _count: BranchCountAggregateOutputType | null
     _min: BranchMinAggregateOutputType | null
     _max: BranchMaxAggregateOutputType | null
@@ -38610,6 +38624,8 @@ export namespace Prisma {
     chatwootAgentId?: boolean
     addressId?: boolean
     businessId?: boolean
+    squareMenuId?: boolean
+    squareMenuVersion?: boolean
     address?: boolean | Branch$addressArgs<ExtArgs>
     business?: boolean | Branch$businessArgs<ExtArgs>
     orders?: boolean | Branch$ordersArgs<ExtArgs>
@@ -38627,6 +38643,8 @@ export namespace Prisma {
     chatwootAgentId?: boolean
     addressId?: boolean
     businessId?: boolean
+    squareMenuId?: boolean
+    squareMenuVersion?: boolean
     address?: boolean | Branch$addressArgs<ExtArgs>
     business?: boolean | Branch$businessArgs<ExtArgs>
   }, ExtArgs["result"]["branch"]>
@@ -38642,6 +38660,8 @@ export namespace Prisma {
     chatwootAgentId?: boolean
     addressId?: boolean
     businessId?: boolean
+    squareMenuId?: boolean
+    squareMenuVersion?: boolean
     address?: boolean | Branch$addressArgs<ExtArgs>
     business?: boolean | Branch$businessArgs<ExtArgs>
   }, ExtArgs["result"]["branch"]>
@@ -38657,9 +38677,11 @@ export namespace Prisma {
     chatwootAgentId?: boolean
     addressId?: boolean
     businessId?: boolean
+    squareMenuId?: boolean
+    squareMenuVersion?: boolean
   }
 
-  export type BranchOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "createdAt" | "name" | "operationHours" | "showUpsellModalOnAddToCart" | "chatwootAccountId" | "chatwootSourceId" | "chatwootAgentId" | "addressId" | "businessId", ExtArgs["result"]["branch"]>
+  export type BranchOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "createdAt" | "name" | "operationHours" | "showUpsellModalOnAddToCart" | "chatwootAccountId" | "chatwootSourceId" | "chatwootAgentId" | "addressId" | "businessId" | "squareMenuId" | "squareMenuVersion", ExtArgs["result"]["branch"]>
   export type BranchInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     address?: boolean | Branch$addressArgs<ExtArgs>
     business?: boolean | Branch$businessArgs<ExtArgs>
@@ -38693,6 +38715,12 @@ export namespace Prisma {
       chatwootAgentId: string | null
       addressId: string | null
       businessId: string | null
+      /**
+       * The fixed Square menu (root MENU_CATEGORY) the active Foody menu is
+       * published into; DoorDash / Uber Eats are set up on it in Square Channels.
+       */
+      squareMenuId: string | null
+      squareMenuVersion: string | null
     }, ExtArgs["result"]["branch"]>
     composites: {}
   }
@@ -39129,6 +39157,8 @@ export namespace Prisma {
     readonly chatwootAgentId: FieldRef<"Branch", 'String'>
     readonly addressId: FieldRef<"Branch", 'String'>
     readonly businessId: FieldRef<"Branch", 'String'>
+    readonly squareMenuId: FieldRef<"Branch", 'String'>
+    readonly squareMenuVersion: FieldRef<"Branch", 'String'>
   }
     
 
@@ -97991,7 +98021,9 @@ export namespace Prisma {
     chatwootSourceId: 'chatwootSourceId',
     chatwootAgentId: 'chatwootAgentId',
     addressId: 'addressId',
-    businessId: 'businessId'
+    businessId: 'businessId',
+    squareMenuId: 'squareMenuId',
+    squareMenuVersion: 'squareMenuVersion'
   };
 
   export type BranchScalarFieldEnum = (typeof BranchScalarFieldEnum)[keyof typeof BranchScalarFieldEnum]
@@ -101471,6 +101503,8 @@ export namespace Prisma {
     chatwootAgentId?: StringNullableFilter<"Branch"> | string | null
     addressId?: StringNullableFilter<"Branch"> | string | null
     businessId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuVersion?: StringNullableFilter<"Branch"> | string | null
     address?: XOR<AddressNullableScalarRelationFilter, AddressWhereInput> | null
     business?: XOR<BusinessNullableScalarRelationFilter, BusinessWhereInput> | null
     orders?: OrderListRelationFilter
@@ -101487,6 +101521,8 @@ export namespace Prisma {
     chatwootAgentId?: SortOrderInput | SortOrder
     addressId?: SortOrderInput | SortOrder
     businessId?: SortOrderInput | SortOrder
+    squareMenuId?: SortOrderInput | SortOrder
+    squareMenuVersion?: SortOrderInput | SortOrder
     address?: AddressOrderByWithRelationInput
     business?: BusinessOrderByWithRelationInput
     orders?: OrderOrderByRelationAggregateInput
@@ -101506,6 +101542,8 @@ export namespace Prisma {
     chatwootSourceId?: StringNullableFilter<"Branch"> | string | null
     chatwootAgentId?: StringNullableFilter<"Branch"> | string | null
     businessId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuVersion?: StringNullableFilter<"Branch"> | string | null
     address?: XOR<AddressNullableScalarRelationFilter, AddressWhereInput> | null
     business?: XOR<BusinessNullableScalarRelationFilter, BusinessWhereInput> | null
     orders?: OrderListRelationFilter
@@ -101522,6 +101560,8 @@ export namespace Prisma {
     chatwootAgentId?: SortOrderInput | SortOrder
     addressId?: SortOrderInput | SortOrder
     businessId?: SortOrderInput | SortOrder
+    squareMenuId?: SortOrderInput | SortOrder
+    squareMenuVersion?: SortOrderInput | SortOrder
     _count?: BranchCountOrderByAggregateInput
     _max?: BranchMaxOrderByAggregateInput
     _min?: BranchMinOrderByAggregateInput
@@ -101541,6 +101581,8 @@ export namespace Prisma {
     chatwootAgentId?: StringNullableWithAggregatesFilter<"Branch"> | string | null
     addressId?: StringNullableWithAggregatesFilter<"Branch"> | string | null
     businessId?: StringNullableWithAggregatesFilter<"Branch"> | string | null
+    squareMenuId?: StringNullableWithAggregatesFilter<"Branch"> | string | null
+    squareMenuVersion?: StringNullableWithAggregatesFilter<"Branch"> | string | null
   }
 
   export type DriverWhereInput = {
@@ -108102,6 +108144,8 @@ export namespace Prisma {
     chatwootAccountId?: string | null
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     address?: AddressCreateNestedOneWithoutBranchInput
     business?: BusinessCreateNestedOneWithoutBranchesInput
     orders?: OrderCreateNestedManyWithoutBranchInput
@@ -108118,6 +108162,8 @@ export namespace Prisma {
     chatwootAgentId?: string | null
     addressId?: string | null
     businessId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     orders?: OrderUncheckedCreateNestedManyWithoutBranchInput
   }
 
@@ -108130,6 +108176,8 @@ export namespace Prisma {
     chatwootAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     address?: AddressUpdateOneWithoutBranchNestedInput
     business?: BusinessUpdateOneWithoutBranchesNestedInput
     orders?: OrderUpdateManyWithoutBranchNestedInput
@@ -108146,6 +108194,8 @@ export namespace Prisma {
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     addressId?: NullableStringFieldUpdateOperationsInput | string | null
     businessId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     orders?: OrderUncheckedUpdateManyWithoutBranchNestedInput
   }
 
@@ -108160,6 +108210,8 @@ export namespace Prisma {
     chatwootAgentId?: string | null
     addressId?: string | null
     businessId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
   }
 
   export type BranchUpdateManyMutationInput = {
@@ -108171,6 +108223,8 @@ export namespace Prisma {
     chatwootAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BranchUncheckedUpdateManyInput = {
@@ -108184,6 +108238,8 @@ export namespace Prisma {
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     addressId?: NullableStringFieldUpdateOperationsInput | string | null
     businessId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type DriverCreateInput = {
@@ -114710,6 +114766,8 @@ export namespace Prisma {
     chatwootAgentId?: SortOrder
     addressId?: SortOrder
     businessId?: SortOrder
+    squareMenuId?: SortOrder
+    squareMenuVersion?: SortOrder
   }
 
   export type BranchMaxOrderByAggregateInput = {
@@ -114722,6 +114780,8 @@ export namespace Prisma {
     chatwootAgentId?: SortOrder
     addressId?: SortOrder
     businessId?: SortOrder
+    squareMenuId?: SortOrder
+    squareMenuVersion?: SortOrder
   }
 
   export type BranchMinOrderByAggregateInput = {
@@ -114734,6 +114794,8 @@ export namespace Prisma {
     chatwootAgentId?: SortOrder
     addressId?: SortOrder
     businessId?: SortOrder
+    squareMenuId?: SortOrder
+    squareMenuVersion?: SortOrder
   }
 
   export type DispatchListRelationFilter = {
@@ -127061,6 +127123,8 @@ export namespace Prisma {
     chatwootAccountId?: string | null
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     address?: AddressCreateNestedOneWithoutBranchInput
     orders?: OrderCreateNestedManyWithoutBranchInput
   }
@@ -127075,6 +127139,8 @@ export namespace Prisma {
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
     addressId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     orders?: OrderUncheckedCreateNestedManyWithoutBranchInput
   }
 
@@ -127380,6 +127446,8 @@ export namespace Prisma {
     chatwootAgentId?: StringNullableFilter<"Branch"> | string | null
     addressId?: StringNullableFilter<"Branch"> | string | null
     businessId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuId?: StringNullableFilter<"Branch"> | string | null
+    squareMenuVersion?: StringNullableFilter<"Branch"> | string | null
   }
 
   export type BusinessMemberUpsertWithWhereUniqueWithoutBusinessInput = {
@@ -131698,6 +131766,8 @@ export namespace Prisma {
     chatwootAccountId?: string | null
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     business?: BusinessCreateNestedOneWithoutBranchesInput
     orders?: OrderCreateNestedManyWithoutBranchInput
   }
@@ -131712,6 +131782,8 @@ export namespace Prisma {
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
     businessId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     orders?: OrderUncheckedCreateNestedManyWithoutBranchInput
   }
 
@@ -131830,6 +131902,8 @@ export namespace Prisma {
     chatwootAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     business?: BusinessUpdateOneWithoutBranchesNestedInput
     orders?: OrderUpdateManyWithoutBranchNestedInput
   }
@@ -131844,6 +131918,8 @@ export namespace Prisma {
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     businessId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     orders?: OrderUncheckedUpdateManyWithoutBranchNestedInput
   }
 
@@ -136718,6 +136794,8 @@ export namespace Prisma {
     chatwootAccountId?: string | null
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
     address?: AddressCreateNestedOneWithoutBranchInput
     business?: BusinessCreateNestedOneWithoutBranchesInput
   }
@@ -136733,6 +136811,8 @@ export namespace Prisma {
     chatwootAgentId?: string | null
     addressId?: string | null
     businessId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
   }
 
   export type BranchCreateOrConnectWithoutOrdersInput = {
@@ -137260,6 +137340,8 @@ export namespace Prisma {
     chatwootAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     address?: AddressUpdateOneWithoutBranchNestedInput
     business?: BusinessUpdateOneWithoutBranchesNestedInput
   }
@@ -137275,6 +137357,8 @@ export namespace Prisma {
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     addressId?: NullableStringFieldUpdateOperationsInput | string | null
     businessId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type OrderProductsUpsertWithWhereUniqueWithoutOrderInput = {
@@ -142111,6 +142195,8 @@ export namespace Prisma {
     chatwootSourceId?: string | null
     chatwootAgentId?: string | null
     addressId?: string | null
+    squareMenuId?: string | null
+    squareMenuVersion?: string | null
   }
 
   export type BusinessMemberCreateManyBusinessInput = {
@@ -142220,6 +142306,8 @@ export namespace Prisma {
     chatwootAccountId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     address?: AddressUpdateOneWithoutBranchNestedInput
     orders?: OrderUpdateManyWithoutBranchNestedInput
   }
@@ -142234,6 +142322,8 @@ export namespace Prisma {
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     addressId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
     orders?: OrderUncheckedUpdateManyWithoutBranchNestedInput
   }
 
@@ -142247,6 +142337,8 @@ export namespace Prisma {
     chatwootSourceId?: NullableStringFieldUpdateOperationsInput | string | null
     chatwootAgentId?: NullableStringFieldUpdateOperationsInput | string | null
     addressId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuId?: NullableStringFieldUpdateOperationsInput | string | null
+    squareMenuVersion?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BusinessMemberUpdateWithoutBusinessInput = {

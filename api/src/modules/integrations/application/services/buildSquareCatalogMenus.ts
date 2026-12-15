@@ -2,7 +2,8 @@ import prisma from "../../../../prisma.js";
 import type { Prisma } from "../../../../../../web/src/generated/prisma/index.js";
 
 export type SquareRootMenu = {
-  id: string;
+  /** Branches that store this Square menu's ID (Branch.squareMenuId). */
+  branchIds: string[];
   name: string;
   squareMenuId: string | null;
   squareMenuVersion: string | null;
@@ -11,10 +12,10 @@ export type SquareRootMenu = {
 type BuildSquareCatalogMenusInput = {
   activeOnly?: boolean;
   /**
-   * When set, every published menu goes into THIS Foody menu's Square menu
-   * (root MENU_CATEGORY), named after it, instead of its own. Used to keep one
-   * fixed Square menu ("Default Menu") that DoorDash / Uber Eats publish,
-   * whatever Foody menu is active.
+   * When set, every published menu goes into this fixed Square menu (root
+   * MENU_CATEGORY, stored on the business's branches) instead of its own, so
+   * DoorDash / Uber Eats keep publishing the same Square menu whatever Foody
+   * menu is active.
    */
   squareRootMenu?: SquareRootMenu | null;
   includeHiddenProducts?: boolean;
@@ -37,6 +38,8 @@ export type BuiltSquareCatalogMenu = {
 
 export type SquareTrackedEntity =
   | {
+      /** Set when the root is the branch-level fixed Square menu. */
+      branchIds?: string[];
       entityType: "MENU_ROOT";
       menuId: string;
       requestObjectId: string;
@@ -110,6 +113,7 @@ type LoadedModifierGroup = {
 };
 
 type MenuRootCollector = {
+  branchIds?: string[];
   menuId: string;
   menuName: string;
   requestObjectId: string;
@@ -341,19 +345,25 @@ export async function buildSquareCatalogMenus(
     }
 
     if (!menuRootsById.has(menu.id)) {
-      const root = input.squareRootMenu ?? {
-        id: menu.id,
-        name: menu.name,
-        squareMenuId: menu.squareMenuId,
-        squareMenuVersion: menu.squareMenuVersion,
-      };
-      menuRootsById.set(menu.id, {
-        menuId: root.id,
-        menuName: root.name,
-        squareMenuId: root.squareMenuId,
-        squareMenuVersion: root.squareMenuVersion,
-        requestObjectId: root.squareMenuId ?? toSquareTempId("menu-root", "global", root.id),
-      });
+      const fixedRoot = input.squareRootMenu ?? null;
+      menuRootsById.set(menu.id, fixedRoot
+        ? {
+            menuId: menu.id,
+            branchIds: fixedRoot.branchIds,
+            menuName: fixedRoot.name,
+            squareMenuId: fixedRoot.squareMenuId,
+            squareMenuVersion: fixedRoot.squareMenuVersion,
+            requestObjectId:
+              fixedRoot.squareMenuId ??
+              toSquareTempId("menu-root", "branch", fixedRoot.branchIds[0] ?? "fixed"),
+          }
+        : {
+            menuId: menu.id,
+            menuName: menu.name,
+            squareMenuId: menu.squareMenuId,
+            squareMenuVersion: menu.squareMenuVersion,
+            requestObjectId: menu.squareMenuId ?? toSquareTempId("menu-root", "global", menu.id),
+          });
     }
 
     for (const menuCategory of menu.menuCategories) {
@@ -522,6 +532,7 @@ export async function buildSquareCatalogMenus(
       entityType: "MENU_ROOT",
       menuId: menuRoot.menuId,
       requestObjectId: menuRoot.requestObjectId,
+      ...(menuRoot.branchIds ? { branchIds: menuRoot.branchIds } : {}),
     });
   }
 

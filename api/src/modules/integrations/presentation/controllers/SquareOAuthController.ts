@@ -452,7 +452,7 @@ export class SquareOAuthController implements HttpController {
     const menuSync = await this.publishSquareMenusUseCase.execute({
       accessToken,
       menuIds: liveMenuId ? [liveMenuId] : undefined,
-      squareRootMenu: liveMenuId ? await loadSquareRootMenu() : null,
+      squareRootMenu: liveMenuId ? await loadSquareRootMenu(connection.businessId) : null,
     });
 
     return {

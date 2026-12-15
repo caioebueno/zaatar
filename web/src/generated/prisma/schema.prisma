@@ -524,6 +524,10 @@ model Branch {
   business                   Business? @relation(fields: [businessId], references: [id])
   businessId                 String?
   orders                     Order[]
+  /// The fixed Square menu (root MENU_CATEGORY) the active Foody menu is
+  /// published into; DoorDash / Uber Eats are set up on it in Square Channels.
+  squareMenuId               String?
+  squareMenuVersion          String?
 }
 
 model Driver {

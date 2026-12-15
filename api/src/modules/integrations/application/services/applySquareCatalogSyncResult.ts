@@ -84,6 +84,13 @@ export async function applySquareCatalogSyncResult(input: {
       });
     }
 
+    if (entity.entityType === "MENU_ROOT" && entity.branchIds) {
+      return prisma.branch.updateMany({
+        where: { id: { in: entity.branchIds } },
+        data: { squareMenuId: squareId, squareMenuVersion: squareVersion },
+      });
+    }
+
     if (entity.entityType === "MENU_ROOT") {
       const data: Prisma.MenuUncheckedUpdateInput = {
         squareMenuId: squareId,
