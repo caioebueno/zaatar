@@ -1,8 +1,22 @@
 import prisma from "../../../../prisma.js";
 import type { Prisma } from "../../../../../../web/src/generated/prisma/index.js";
 
+export type SquareRootMenu = {
+  id: string;
+  name: string;
+  squareMenuId: string | null;
+  squareMenuVersion: string | null;
+};
+
 type BuildSquareCatalogMenusInput = {
   activeOnly?: boolean;
+  /**
+   * When set, every published menu goes into THIS Foody menu's Square menu
+   * (root MENU_CATEGORY), named after it, instead of its own. Used to keep one
+   * fixed Square menu ("Default Menu") that DoorDash / Uber Eats publish,
+   * whatever Foody menu is active.
+   */
+  squareRootMenu?: SquareRootMenu | null;
   includeHiddenProducts?: boolean;
   menuIds?: string[];
 };
@@ -327,12 +341,18 @@ export async function buildSquareCatalogMenus(
     }
 
     if (!menuRootsById.has(menu.id)) {
-      menuRootsById.set(menu.id, {
-        menuId: menu.id,
-        menuName: menu.name,
+      const root = input.squareRootMenu ?? {
+        id: menu.id,
+        name: menu.name,
         squareMenuId: menu.squareMenuId,
         squareMenuVersion: menu.squareMenuVersion,
-        requestObjectId: menu.squareMenuId ?? toSquareTempId("menu-root", "global", menu.id),
+      };
+      menuRootsById.set(menu.id, {
+        menuId: root.id,
+        menuName: root.name,
+        squareMenuId: root.squareMenuId,
+        squareMenuVersion: root.squareMenuVersion,
+        requestObjectId: root.squareMenuId ?? toSquareTempId("menu-root", "global", root.id),
       });
     }
 
@@ -477,7 +497,10 @@ export async function buildSquareCatalogMenus(
   const trackedEntities: SquareTrackedEntity[] = [];
   const objects: unknown[] = [];
 
-  const sortedMenuRoots = Array.from(menuRootsById.values()).sort((left, right) =>
+  const sortedMenuRoots = dedupeBy(
+    Array.from(menuRootsById.values()),
+    (menuRoot) => menuRoot.requestObjectId,
+  ).sort((left, right) =>
     left.requestObjectId.localeCompare(right.requestObjectId),
   );
 

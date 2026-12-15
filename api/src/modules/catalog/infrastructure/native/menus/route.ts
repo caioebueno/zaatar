@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import type { HttpResponse } from "../../../../../shared/http/types.js";
 import { NextResponse } from "../shared/http.js";
 import type { NextRequestLike } from "../shared/http.js";
-import { enqueueSquareMenuSyncTasks, transferLiveSquareMenuRoot } from "../shared/squareCatalogSync.js";
+import { enqueueSquareMenuSyncTasks } from "../shared/squareCatalogSync.js";
 
 type PostBody = {
   id?: unknown;
@@ -95,9 +95,6 @@ export async function POST(request: NextRequestLike) {
       if (!isDefault) {
         return createdMenu;
       }
-
-      // Hand the live Square menu over before moving the flag (see helper).
-      await transferLiveSquareMenuRoot(tx, createdMenu.id);
       await tx.menu.updateMany({
         data: {
           isDefault: false,

@@ -11,7 +11,7 @@ import type {
   SquareOrdersGateway,
 } from "../../application/ports/SquareOrdersGateway.js";
 import type { PublishSquareMenusOutput } from "../../application/use-cases/PublishSquareMenusUseCase.js";
-import { loadLiveMenuId } from "../../application/services/cleanupStaleSquareLiveMenuObjects.js";
+import { loadLiveMenuId, loadSquareRootMenu } from "../../application/services/cleanupStaleSquareLiveMenuObjects.js";
 import type { PublishSquareMenusUseCase } from "../../application/use-cases/PublishSquareMenusUseCase.js";
 import { resolveSquareConnectionEnvironment } from "../../infrastructure/prisma/PrismaSquareConnectionRepository.js";
 
@@ -452,6 +452,7 @@ export class SquareOAuthController implements HttpController {
     const menuSync = await this.publishSquareMenusUseCase.execute({
       accessToken,
       menuIds: liveMenuId ? [liveMenuId] : undefined,
+      squareRootMenu: liveMenuId ? await loadSquareRootMenu() : null,
     });
 
     return {

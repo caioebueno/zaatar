@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../../../prisma.js";
+import { DEFAULT_MENU_ID } from "../../../catalog/infrastructure/native/constants/menu.js";
+import type { SquareRootMenu } from "./buildSquareCatalogMenus.js";
 import type { SquareCatalogGateway } from "../ports/SquareCatalogGateway.js";
 
 /*
@@ -54,16 +56,45 @@ export async function loadLiveMenuId(): Promise<string | null> {
   return menu?.id.trim() || null;
 }
 
+/**
+ * The fixed Square menu every active Foody menu is published into: the Square
+ * menu of Foody's built-in "default" menu ("Default Menu" in Square), which is
+ * the one DoorDash / Uber Eats are set up on. Falls back to the live menu's own
+ * Square menu when that row doesn't exist.
+ */
+export async function loadSquareRootMenu(): Promise<SquareRootMenu | null> {
+  const menu = await prisma.menu.findUnique({
+    where: { id: DEFAULT_MENU_ID },
+    select: { id: true, name: true, squareMenuId: true, squareMenuVersion: true },
+  });
+  return menu ?? null;
+}
+
 export async function cleanupStaleSquareLiveMenuObjects(input: {
   accessToken?: string;
   liveMenuId: string;
+  /** Foody menu holding the fixed Square menu: its root is never deleted. */
+  squareRootMenuId?: string | null;
   squareCatalogGateway: SquareCatalogGateway;
   syncedProductIds: string[];
 }): Promise<CleanupStaleSquareLiveMenuObjectsOutput> {
+  const keptRootMenuIds = [input.liveMenuId, input.squareRootMenuId].filter(
+    (id): id is string => Boolean(id),
+  );
   const staleMenus = await prisma.menu.findMany({
-    where: { id: { not: input.liveMenuId }, squareMenuId: { not: null } },
+    where: { id: { notIn: keptRootMenuIds }, squareMenuId: { not: null } },
     select: { id: true, squareMenuId: true },
   });
+  if (input.squareRootMenuId && input.squareRootMenuId !== input.liveMenuId) {
+    const liveOwnRoot = await prisma.menu.findUnique({
+      where: { id: input.liveMenuId },
+      select: { id: true, squareMenuId: true },
+    });
+    if (liveOwnRoot?.squareMenuId) {
+      staleMenus.push(liveOwnRoot);
+    }
+  }
+
   const staleMenuCategories = await prisma.menuCategory.findMany({
     where: {
       menuId: { not: input.liveMenuId },
