@@ -68,7 +68,7 @@ export class SquareMenuSyncController implements HttpController {
     const liveMenuId =
       requestedMenuIds && requestedMenuIds.length > 0 ? null : await loadLiveMenuId();
     const menuIds = liveMenuId ? [liveMenuId] : requestedMenuIds;
-    const squareRootMenu = liveMenuId ? await loadSquareRootMenu() : null;
+    const squareRootMenu = liveMenuId ? await loadSquareRootMenu(businessId) : null;
 
     try {
       const accessToken = await this.squareTokenResolver.resolveForBusiness(businessId);
@@ -86,7 +86,7 @@ export class SquareMenuSyncController implements HttpController {
           ? await cleanupStaleSquareLiveMenuObjects({
               accessToken,
               liveMenuId,
-              squareRootMenuId: squareRootMenu?.id ?? null,
+              usesFixedRoot: Boolean(squareRootMenu),
               squareCatalogGateway: this.squareCatalogGateway,
               syncedProductIds: result.syncedProductIds,
             })

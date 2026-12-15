@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import prisma from "../../../../prisma.js";
-import { DEFAULT_MENU_ID } from "../../../catalog/infrastructure/native/constants/menu.js";
+import { DEFAULT_MENU_NAME } from "../../../catalog/infrastructure/native/constants/menu.js";
 import type { SquareRootMenu } from "./buildSquareCatalogMenus.js";
 import type { SquareCatalogGateway } from "../ports/SquareCatalogGateway.js";
 
@@ -57,44 +57,57 @@ export async function loadLiveMenuId(): Promise<string | null> {
 }
 
 /**
- * The fixed Square menu every active Foody menu is published into: the Square
- * menu of Foody's built-in "default" menu ("Default Menu" in Square), which is
- * the one DoorDash / Uber Eats are set up on. Falls back to the live menu's own
- * Square menu when that row doesn't exist.
+ * The fixed Square menu every active Foody menu is published into, stored on
+ * the business's branches (Branch.squareMenuId). All of the business's
+ * branches are kept pointing at the same Square menu; the oldest branch with
+ * one wins. Null when the business has no branch (the active menu then keeps
+ * a Square menu of its own).
  */
-export async function loadSquareRootMenu(): Promise<SquareRootMenu | null> {
-  const menu = await prisma.menu.findUnique({
-    where: { id: DEFAULT_MENU_ID },
-    select: { id: true, name: true, squareMenuId: true, squareMenuVersion: true },
+export async function loadSquareRootMenu(
+  businessId: string | null | undefined,
+): Promise<SquareRootMenu | null> {
+  const normalizedBusinessId = businessId?.trim();
+  if (!normalizedBusinessId) {
+    return null;
+  }
+
+  const branches = await prisma.branch.findMany({
+    where: { businessId: normalizedBusinessId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, squareMenuId: true, squareMenuVersion: true },
   });
-  return menu ?? null;
+  if (branches.length === 0) {
+    return null;
+  }
+
+  const withSquareMenu = branches.find((branch) => branch.squareMenuId);
+  return {
+    branchIds: branches.map((branch) => branch.id),
+    name: DEFAULT_MENU_NAME,
+    squareMenuId: withSquareMenu?.squareMenuId ?? null,
+    squareMenuVersion: withSquareMenu?.squareMenuVersion ?? null,
+  };
 }
 
 export async function cleanupStaleSquareLiveMenuObjects(input: {
   accessToken?: string;
   liveMenuId: string;
-  /** Foody menu holding the fixed Square menu: its root is never deleted. */
-  squareRootMenuId?: string | null;
+  /**
+   * True when the live menu was published into the branch-level fixed Square
+   * menu: then every Square menu mapped to a Foody menu, the live one's own
+   * included, is stale.
+   */
+  usesFixedRoot?: boolean;
   squareCatalogGateway: SquareCatalogGateway;
   syncedProductIds: string[];
 }): Promise<CleanupStaleSquareLiveMenuObjectsOutput> {
-  const keptRootMenuIds = [input.liveMenuId, input.squareRootMenuId].filter(
-    (id): id is string => Boolean(id),
-  );
   const staleMenus = await prisma.menu.findMany({
-    where: { id: { notIn: keptRootMenuIds }, squareMenuId: { not: null } },
+    where: {
+      ...(input.usesFixedRoot ? {} : { id: { not: input.liveMenuId } }),
+      squareMenuId: { not: null },
+    },
     select: { id: true, squareMenuId: true },
   });
-  if (input.squareRootMenuId && input.squareRootMenuId !== input.liveMenuId) {
-    const liveOwnRoot = await prisma.menu.findUnique({
-      where: { id: input.liveMenuId },
-      select: { id: true, squareMenuId: true },
-    });
-    if (liveOwnRoot?.squareMenuId) {
-      staleMenus.push(liveOwnRoot);
-    }
-  }
-
   const staleMenuCategories = await prisma.menuCategory.findMany({
     where: {
       menuId: { not: input.liveMenuId },

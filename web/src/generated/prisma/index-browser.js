@@ -449,7 +449,9 @@ exports.Prisma.BranchScalarFieldEnum = {
   chatwootSourceId: 'chatwootSourceId',
   chatwootAgentId: 'chatwootAgentId',
   addressId: 'addressId',
-  businessId: 'businessId'
+  businessId: 'businessId',
+  squareMenuId: 'squareMenuId',
+  squareMenuVersion: 'squareMenuVersion'
 };
 
 exports.Prisma.DriverScalarFieldEnum = {
