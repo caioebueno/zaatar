@@ -9,6 +9,7 @@ import type { SquareCatalogGateway } from "../../application/ports/SquareCatalog
 import {
   cleanupStaleSquareLiveMenuObjects,
   loadLiveMenuId,
+  loadSquareRootMenu,
 } from "../../application/services/cleanupStaleSquareLiveMenuObjects.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -67,6 +68,7 @@ export class SquareMenuSyncController implements HttpController {
     const liveMenuId =
       requestedMenuIds && requestedMenuIds.length > 0 ? null : await loadLiveMenuId();
     const menuIds = liveMenuId ? [liveMenuId] : requestedMenuIds;
+    const squareRootMenu = liveMenuId ? await loadSquareRootMenu() : null;
 
     try {
       const accessToken = await this.squareTokenResolver.resolveForBusiness(businessId);
@@ -76,6 +78,7 @@ export class SquareMenuSyncController implements HttpController {
         dryRun,
         includeHiddenProducts,
         menuIds,
+        squareRootMenu,
       });
 
       const cleanup =
@@ -83,6 +86,7 @@ export class SquareMenuSyncController implements HttpController {
           ? await cleanupStaleSquareLiveMenuObjects({
               accessToken,
               liveMenuId,
+              squareRootMenuId: squareRootMenu?.id ?? null,
               squareCatalogGateway: this.squareCatalogGateway,
               syncedProductIds: result.syncedProductIds,
             })

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SquareCatalogGateway } from "../ports/SquareCatalogGateway.js";
 import {
   buildSquareCatalogMenus,
+  type SquareRootMenu,
   type BuiltSquareCatalogMenu,
   type SquareTrackedEntity,
 } from "../services/buildSquareCatalogMenus.js";
@@ -13,6 +14,7 @@ type PublishSquareMenusInput = {
   dryRun?: boolean;
   includeHiddenProducts?: boolean;
   menuIds?: string[];
+  squareRootMenu?: SquareRootMenu | null;
 };
 
 type PublishSquareMenuResult = {
@@ -51,6 +53,7 @@ export class PublishSquareMenusUseCase {
       activeOnly: input.activeOnly,
       includeHiddenProducts: input.includeHiddenProducts,
       menuIds: input.menuIds,
+      squareRootMenu: input.squareRootMenu,
     });
 
     const environment = resolveSquareEnvironment();

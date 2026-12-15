@@ -5,6 +5,7 @@ import type { SquareCatalogGateway } from "../ports/SquareCatalogGateway.js";
 import {
   cleanupStaleSquareLiveMenuObjects,
   loadLiveMenuId,
+  loadSquareRootMenu,
 } from "../services/cleanupStaleSquareLiveMenuObjects.js";
 
 type ProcessSquareCatalogSyncTasksInput = {
@@ -61,9 +62,11 @@ export class ProcessSquareCatalogSyncTasksUseCase {
         const accessToken = await this.squareTokenResolver.resolveForBusiness(
           task.businessId,
         );
+        const squareRootMenu = await loadSquareRootMenu();
         const result = await this.publishSquareMenusUseCase.execute({
           accessToken,
           menuIds: relatedMenuIds,
+          squareRootMenu,
         });
 
         if (!result.success) {
@@ -80,6 +83,7 @@ export class ProcessSquareCatalogSyncTasksUseCase {
         const cleanup = await cleanupStaleSquareLiveMenuObjects({
           accessToken,
           liveMenuId: relatedMenuIds[0],
+          squareRootMenuId: squareRootMenu?.id ?? null,
           squareCatalogGateway: this.squareCatalogGateway,
           syncedProductIds: result.syncedProductIds,
         });
